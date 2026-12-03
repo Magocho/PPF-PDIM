@@ -19,12 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.graphics.asImageBitmap
 
+import smartpark.ppf.mdl.Cadastro
 import smartpark.ppf.mdl.Veiculo
 import smartpark.ppf.mdl.TipoVeiculo
+import smartpark.ppf.util.QrCodeUtil
 
 @Composable
-fun ClienteTela(funcSair: () -> Unit) {
+fun ClienteTela(cadastro: Cadastro, funcSair: () -> Unit) {
   // TODO
   // Call ClienteCtrl -> getListVeiculo()
 
@@ -41,6 +44,8 @@ fun ClienteTela(funcSair: () -> Unit) {
   var veiculoSelecionado by remember {
     mutableStateOf<Veiculo?>(null)
   }
+
+  val qrCodeUtil = QrCodeUtil()
 
   Column(
     modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -190,19 +195,62 @@ fun ClienteTela(funcSair: () -> Unit) {
     }
 
     /* Pop up */
-    // TODO adicionar qr code
     veiculoSelecionado?.let { vrum ->
+
+      val qrCode = remember(cadastro?.pront) {
+        cadastro?.let { qrCodeUtil.gerarQRCode(it.pront) }
+      }
+
       AlertDialog(
         onDismissRequest = { veiculoSelecionado = null },
-        title = { Text("${vrum.placa}") },
+        title = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+          ) {
+            Box(
+              modifier = Modifier.size(36.dp)
+                .background(
+                  Color(0xFF30104A),
+                  RoundedCornerShape(14.dp)
+                ),
+              contentAlignment = Alignment.Center
+            ) {
+              Text(
+                text = when (vrum.tipo) {
+                  TipoVeiculo.CARRO -> "C"
+                  TipoVeiculo.MOTO -> "M"
+                  TipoVeiculo.ELETRICO -> "E"
+                  TipoVeiculo.BICICLETA -> "B"
+                },
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium
+              )
+            }
+            Text("${vrum.placa}")
+          }
+        },
         text = {
           Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             Text("Nome: ${vrum.nome}")
             Text("Marca: ${vrum.marca}")
-            Text("Tipo: ${vrum.tipo.name}")
-            Text("Ativo: ${if (vrum.ativo) "Sim" else "Não"}")
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            qrCode?.let {
+              Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+              ) {
+                Image(
+                  bitmap = it.asImageBitmap(),
+                  contentDescription = "QR Code",
+                  modifier = Modifier.size(180.dp)
+                )
+              }
+            }
           }
         },
         confirmButton = {

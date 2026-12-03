@@ -10,6 +10,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
+import smartpark.ppf.mdl.Cadastro
+
 @Composable
 fun CriarContaTela( funcCadastrar: (Cadastro) -> Unit ) {
   var pront by remember { mutableStateOf("") }
@@ -70,10 +72,9 @@ fun CriarContaTela( funcCadastrar: (Cadastro) -> Unit ) {
     Button(
       onClick = {
         val cadastro = Cadastro(id = 0, pront = pront,
-          email = email,
-          senha = senha
+          email = email, senha = senha, false, false
         )
-        onCadastrar(cadastro)
+        funcCadastrar(cadastro)
       },
       modifier = Modifier.fillMaxWidth()
     ) {

@@ -19,7 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 
 @Composable
-fun LoginTela(loginCtrl: (String, String) -> Unit) {
+fun LoginTela(loginCtrl: (String, String) -> Unit, telaCriarConta: () -> Unit) {
   var pront by remember { mutableStateOf("") }
   val senha = rememberTextFieldState()
 
@@ -80,7 +80,7 @@ fun LoginTela(loginCtrl: (String, String) -> Unit) {
    Spacer(modifier = Modifier.height(8.dp))
 
     TextButton(
-      onClick = { }
+      onClick = telaCriarConta
     ) {
       Text(text = "Não possui conta?",
         color = Color(0xFF30104A)

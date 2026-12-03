@@ -1,33 +1,26 @@
 package smartpark.ppf.telas
 
-import android.R.attr.onClick
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
-import androidx.compose.material3.SecureTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.ui.platform.LocalContext
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 import smartpark.ppf.mdl.Vaga
 import smartpark.ppf.mdl.Veiculo
@@ -37,29 +30,34 @@ import smartpark.ppf.mdl.TipoVeiculo
 fun AdminTela(funcSair: () -> Unit) {
 
   val vagas = remember {
-    val tmp = mutableListOf<Vaga>()
+    mutableStateListOf<Vaga>().apply {
+      for (i in 0..19) {
+        val tipo = when {
+          i < 10 -> TipoVeiculo.CARRO
+          i < 15 -> TipoVeiculo.MOTO
+          i < 18 -> TipoVeiculo.ELETRICO
+          else -> TipoVeiculo.BICICLETA
+        }
 
-    for (i in 0..19) {
-      val tipo = when {
-        i < 10 -> TipoVeiculo.CARRO
-        i < 15 -> TipoVeiculo.MOTO
-        i < 18 -> TipoVeiculo.ELETRICO
-        else -> TipoVeiculo.BICICLETA
-      }
-
-      tmp.add(
-        Vaga(
-          id = i + 1,
-          ocupada = false,
-          tipoVaga = tipo
+        add(
+          Vaga(
+            id = i + 1,
+            ocupada = false,
+            tipoVaga = tipo
+          )
         )
-      )
+      }
     }
-
-    tmp
   }
 
+  // Variáveis para casos exepcionais
   var liberarPopUp by remember { mutableStateOf(false) }
+  var opEntrada by remember { mutableStateOf(true) }
+  var tipoSelecionado by remember { mutableStateOf<TipoVeiculo?>(null) }
+
+  val context = LocalContext.current
+  var prontQr by remember { mutableStateOf<String?>(null) }
+
 
   Box(
     modifier = Modifier.fillMaxSize()
@@ -128,10 +126,10 @@ fun AdminTela(funcSair: () -> Unit) {
 
       /* Lista de Veiculo */
       LazyVerticalGrid(
-        columns = GridCells.Fixed(5),
+        columns = GridCells.Fixed(10),
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
       ) {
         items(vagas, key = { it.id }) { vaga ->
 
@@ -146,10 +144,14 @@ fun AdminTela(funcSair: () -> Unit) {
             modifier = Modifier
               .aspectRatio(1f)
               .background(
-                color = cor.copy(
-                  alpha = if (vaga.ocupada) 1f else 0.35f
-                ),
+                /* Que declaração feia... */
+                color = if(vaga.ocupada) cor else Color.White,
                 shape = RoundedCornerShape(6.dp)
+              )
+              .border(
+                width = 1.dp,
+                color = Color.Black,
+                shape = RoundedCornerShape(4.dp)
               )
           )
         }
@@ -166,31 +168,84 @@ fun AdminTela(funcSair: () -> Unit) {
       }
 
       /* Pop up */
-      // TODO adicionar qr code
       if (liberarPopUp) {
         AlertDialog(
           onDismissRequest = { liberarPopUp = false },
           title = { Text("Tipo de Veículo") },
           text = {
-            Column(
-              verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-              // TODO checkbox tipoVeiculo e saida ou entrada...
+            Column( verticalArrangement = Arrangement.spacedBy(12.dp) ) {
+              Text("Operação")
+
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Entrada")
+                RadioButton( selected = opEntrada, onClick = { opEntrada = true } )
+
+                Text("Saída")
+                RadioButton( selected = !opEntrada, onClick = { opEntrada = false } )
+              }
+
+              HorizontalDivider()
+
+              Text("Tipo de Veículo")
+              TipoVeiculo.values().forEach { tipo ->
+                Row( verticalAlignment = Alignment.CenterVertically ) {
+                  RadioButton(
+                    selected = tipoSelecionado == tipo,
+                    onClick = { tipoSelecionado = tipo }
+                  )
+                  Text(tipo.name)
+                }
+              }
             }
-          },
-          confirmButton = {
+          }, confirmButton = {
+            TextButton(
+              enabled = tipoSelecionado != null,
+              onClick = { tipoSelecionado?.let { tipo ->
+                if(opEntrada) {
+                  val index = vagas.indexOfFirst {
+                    !it.ocupada && it.tipoVaga == tipo
+                  }
+
+                  if(index != -1) {
+                    vagas[index] = vagas[index].copy(ocupada = true)
+                  }
+                } else {
+                  val index = vagas.indexOfFirst {
+                    it.ocupada && it.tipoVaga == tipo
+                  }
+
+                  if(index != -1) {
+                    vagas[index] = vagas[index].copy(ocupada = false)
+                  }
+                }
+              }
+                liberarPopUp = false
+                tipoSelecionado = null
+              }
+            ) { Text("OK") }
+          }, dismissButton = {
             TextButton(
               onClick = { liberarPopUp = false }
             ) { Text("Fechar") }
-          },
-
-          shape = RoundedCornerShape(16.dp)
+          }, shape = RoundedCornerShape(12.dp)
         )
       }
     }
 
     FloatingActionButton(
-      onClick = { },
+      onClick = {
+        val options = GmsBarcodeScannerOptions.Builder()
+          .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+          .build()
+
+        val scanner = GmsBarcodeScanning.getClient(context, options)
+
+        scanner.startScan().addOnSuccessListener { barcode ->
+          prontQr = barcode.rawValue
+        }.addOnFailureListener { exception ->
+          prontQr = null
+        }
+      },
       modifier = Modifier
         .align(Alignment.BottomEnd)
         .padding(24.dp),

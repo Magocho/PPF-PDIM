@@ -25,19 +25,30 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             PPFTheme {
-                var conta by remember {
-                    mutableStateOf<Cadastro?>(null)
-                }
+                var conta by remember { mutableStateOf<Cadastro?>(null) }
+                var criarConta by remember { mutableStateOf(false) }
+
                 val aux = conta
 
                 if(aux == null) {
-                    LoginTela { pront, senha -> conta = loginCtrl.login(pront, senha)
+                    if (criarConta) {
+                        CriarContaTela(
+                            funcCadastrar = { cadastro ->
+                                // TODO: Save cadastro using your controller
+                                criarConta = false
+                            }
+                        )
+                    } else {
+                        LoginTela(
+                            loginCtrl = { pront, senha -> conta = loginCtrl.login(pront, senha) },
+                            telaCriarConta = { criarConta = true }
+                        )
                     }
                 } else {
                     if(aux.admin) {
                         AdminTela(funcSair = { conta = null })
                     } else {
-                        ClienteTela(funcSair = { conta = null })
+                        ClienteTela(aux, funcSair = { conta = null })
                     }
                 }
             }
