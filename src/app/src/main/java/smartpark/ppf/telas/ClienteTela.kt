@@ -21,6 +21,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.asImageBitmap
 
+
+import smartpark.ppf.telas.CriarVeiculoTela
 import smartpark.ppf.mdl.Cadastro
 import smartpark.ppf.mdl.Veiculo
 import smartpark.ppf.mdl.TipoVeiculo
@@ -46,6 +48,23 @@ fun ClienteTela(cadastro: Cadastro, funcSair: () -> Unit) {
   }
 
   val qrCodeUtil = QrCodeUtil()
+  var criarVeiculo by remember { mutableStateOf(false) }
+
+
+  if(criarVeiculo) {
+    CriarVeiculoTela(
+      cadastroId = cadastro.id,
+      funcCadastrar = { veiculo ->
+        vrums = vrums + veiculo
+        criarVeiculo = false
+      },
+      funcVoltar = {
+        criarVeiculo = false
+      }
+    )
+
+    return
+  }
 
   Column(
     modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -75,7 +94,7 @@ fun ClienteTela(cadastro: Cadastro, funcSair: () -> Unit) {
 
       /* Adicionar Veiculo */
       Button(
-        onClick = { },
+        onClick = { criarVeiculo = true },
         shape = RoundedCornerShape(4.dp)
       ) { Text("Adicionar (+)") }
     }
