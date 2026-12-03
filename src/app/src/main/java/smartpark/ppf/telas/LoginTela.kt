@@ -1,5 +1,7 @@
 package smartpark.ppf.telas
 
+import smartpark.ppf.R
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -11,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -27,18 +30,20 @@ fun LoginTela(loginCtrl: (String, String) -> Unit) {
   ) {
 
     Image(
-      painter = painterResource(id = R.drawable.img.logo),
+      painter = painterResource(id = R.drawable.logo),
       contentDescription = "PPF logo",
-      modifier = Modifier.size(150.dp),
+      modifier = Modifier.fillMaxWidth().height(175.dp),
       contentScale = ContentScale.Fit
     )
+
+    Spacer(modifier = Modifier.height(20.dp))
 
     Text(
       text = "PPF - Pare Por Favor",
       style = MaterialTheme.typography.headlineLarge
     )
 
-    Spacer(modifier = Modifier.height(40.dp))
+    Spacer(modifier = Modifier.height(20.dp))
 
     /* Pronturário input */
     OutlinedTextField(
@@ -68,8 +73,18 @@ fun LoginTela(loginCtrl: (String, String) -> Unit) {
 
     /* Botão */
     Button(
-      onClick = { loginCtrl(pront, senha) },
+      onClick = { loginCtrl(pront, senha.text.toString()) },
       modifier = Modifier.fillMaxWidth()
     ) { Text("Login") }
+
+   Spacer(modifier = Modifier.height(8.dp))
+
+    TextButton(
+      onClick = { }
+    ) {
+      Text(text = "Não possui conta?",
+        color = Color(0xFF30104A)
+      )
+    }
   }
 }
