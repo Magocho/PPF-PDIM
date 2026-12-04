@@ -1,5 +1,8 @@
 package smartpark.ppf.telas
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -20,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.asImageBitmap
+import smartpark.ppf.ctrl.ClienteCtrl
 
 
 import smartpark.ppf.telas.CriarVeiculoTela
@@ -29,19 +33,10 @@ import smartpark.ppf.mdl.TipoVeiculo
 import smartpark.ppf.util.QrCodeUtil
 
 @Composable
-fun ClienteTela(cadastro: Cadastro, funcSair: () -> Unit) {
-  // TODO
-  // Call ClienteCtrl -> getListVeiculo()
-
-  // tmp
-  var vrums by remember {
-    mutableStateOf(
-      listOf(
-        Veiculo(1, 1, "Fusca","B12312", "KIA", TipoVeiculo.CARRO, true),
-        Veiculo(2, 1, "MOTO","A12312", "Honda", TipoVeiculo.MOTO, true)
-      )
-    )
-  }
+fun ClienteTela(cadastro: Cadastro, clienteCtrl: ClienteCtrl, funcSair: () -> Unit) {
+  val vrums by clienteCtrl.getListVeiculo(cadastro.id)
+    .collectAsState(initial = emptyList())
+  val scope = rememberCoroutineScope()
 
   var veiculoSelecionado by remember {
     mutableStateOf<Veiculo?>(null)
@@ -54,9 +49,10 @@ fun ClienteTela(cadastro: Cadastro, funcSair: () -> Unit) {
   if(criarVeiculo) {
     CriarVeiculoTela(
       cadastroId = cadastro.id,
-      funcCadastrar = { veiculo ->
-        vrums = vrums + veiculo
-        criarVeiculo = false
+      funcCadastrar = { veiculo -> scope.launch {
+          clienteCtrl.cadastrar(veiculo)
+          criarVeiculo = false
+        }
       },
       funcVoltar = {
         criarVeiculo = false
@@ -196,8 +192,8 @@ fun ClienteTela(cadastro: Cadastro, funcSair: () -> Unit) {
 
                 TextButton(
                   onClick = {
-                    vrums = vrums.filter {
-                      it.id != vrum.id
+                    scope.launch {
+                      clienteCtrl.excluir(vrum)
                     }
                   }
                 ) {

@@ -31,11 +31,11 @@ fun AdminTela(funcSair: () -> Unit) {
 
   val vagas = remember {
     mutableStateListOf<Vaga>().apply {
-      for (i in 0..19) {
+      for (i in 0..49) {
         val tipo = when {
-          i < 10 -> TipoVeiculo.CARRO
-          i < 15 -> TipoVeiculo.MOTO
-          i < 18 -> TipoVeiculo.ELETRICO
+          i < 20 -> TipoVeiculo.CARRO
+          i < 35 -> TipoVeiculo.MOTO
+          i < 40 -> TipoVeiculo.ELETRICO
           else -> TipoVeiculo.BICICLETA
         }
 
