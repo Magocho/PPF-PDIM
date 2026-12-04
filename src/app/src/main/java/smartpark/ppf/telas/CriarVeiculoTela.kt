@@ -11,11 +11,13 @@ import smartpark.ppf.mdl.Veiculo
 import smartpark.ppf.mdl.TipoVeiculo
 
 @Composable
-fun CriarVeiculoTela( cadastroId: Int, funcCadastrar: (Veiculo) -> Unit, funcVoltar: () -> Unit ) {
-  var nome by remember { mutableStateOf("") }
-  var placa by remember { mutableStateOf("") }
-  var marca by remember { mutableStateOf("") }
-  var tipoSelecionado by remember { mutableStateOf(TipoVeiculo.CARRO) }
+fun CriarVeiculoTela( cadastroId: Int, veiculoEdit: Veiculo? = null, funcCadastrar: (Veiculo) -> Unit, funcVoltar: () -> Unit ) {
+  var nome by remember(veiculoEdit) { mutableStateOf(veiculoEdit?.nome ?: "") }
+  var placa by remember(veiculoEdit) { mutableStateOf(veiculoEdit?.placa ?: "") }
+  var marca by remember(veiculoEdit) { mutableStateOf(veiculoEdit?.marca ?: "") }
+  var tipoSelecionado by remember(veiculoEdit) { mutableStateOf(veiculoEdit?.tipo ?: TipoVeiculo.CARRO) }
+  val editando = veiculoEdit != null
+
 
   Column(
     modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -23,7 +25,7 @@ fun CriarVeiculoTela( cadastroId: Int, funcCadastrar: (Veiculo) -> Unit, funcVol
     verticalArrangement = Arrangement.Center
   ) {
     Text(
-      text = "Registrar Veículo",
+      text = if (editando) "Editar Veículo" else "Registrar Veículo",
       style = MaterialTheme.typography.headlineMedium
     )
 
@@ -82,14 +84,14 @@ fun CriarVeiculoTela( cadastroId: Int, funcCadastrar: (Veiculo) -> Unit, funcVol
 
     Button(
       onClick = {
-        val veiculo = Veiculo(id = 0, cadastroId = cadastroId, nome = nome,
+        val veiculo = Veiculo(id = veiculoEdit?.id ?: 0, cadastroId = cadastroId, nome = nome,
           placa = placa, marca = marca, tipo = tipoSelecionado, ativo = true)
 
         funcCadastrar(veiculo)
       },
       modifier = Modifier.fillMaxWidth(),
       enabled = nome.isNotBlank() && placa.isNotBlank() && marca.isNotBlank()
-    ) { Text("Cadastrar Veículo") }
+    ) { Text(if (editando) "Salvar Alterações" else "Cadastrar Veículo") }
 
     TextButton( onClick = funcVoltar) { Text("Voltar") }
   }

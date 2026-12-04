@@ -4,29 +4,20 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
-import androidx.compose.material3.SecureTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.asImageBitmap
+
 import smartpark.ppf.ctrl.ClienteCtrl
-
-
-import smartpark.ppf.telas.CriarVeiculoTela
 import smartpark.ppf.mdl.Cadastro
 import smartpark.ppf.mdl.Veiculo
 import smartpark.ppf.mdl.TipoVeiculo
@@ -44,12 +35,15 @@ fun ClienteTela(cadastro: Cadastro, clienteCtrl: ClienteCtrl, funcSair: () -> Un
 
   val qrCodeUtil = QrCodeUtil()
   var criarVeiculo by remember { mutableStateOf(false) }
+  var editarVeiculo by remember { mutableStateOf<Veiculo?>(null) }
 
-
-  if(criarVeiculo) {
+  // Tela de cadastro
+  if (criarVeiculo) {
     CriarVeiculoTela(
       cadastroId = cadastro.id,
-      funcCadastrar = { veiculo -> scope.launch {
+
+      funcCadastrar = { veiculo ->
+        scope.launch {
           clienteCtrl.cadastrar(veiculo)
           criarVeiculo = false
         }
@@ -58,7 +52,24 @@ fun ClienteTela(cadastro: Cadastro, clienteCtrl: ClienteCtrl, funcSair: () -> Un
         criarVeiculo = false
       }
     )
+    return
+  }
 
+// Tela de edição
+  editarVeiculo?.let { veiculo ->
+    CriarVeiculoTela(
+      cadastroId = cadastro.id,
+      veiculoEdit = veiculo,
+      funcCadastrar = { veiculoEditado ->
+        scope.launch {
+          clienteCtrl.editar(veiculoEditado)
+          editarVeiculo = null
+        }
+      },
+      funcVoltar = {
+        editarVeiculo = null
+      }
+    )
     return
   }
 
@@ -182,7 +193,7 @@ fun ClienteTela(cadastro: Cadastro, clienteCtrl: ClienteCtrl, funcSair: () -> Un
               ) {
 
                 TextButton(
-                  onClick = { }
+                  onClick = { editarVeiculo = vrum }
                 ) {
                   Text(
                     "Editar",
