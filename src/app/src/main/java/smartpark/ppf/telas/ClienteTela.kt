@@ -224,7 +224,7 @@ fun ClienteTela(cadastro: Cadastro, clienteCtrl: ClienteCtrl, funcSair: () -> Un
     veiculoSelecionado?.let { vrum ->
 
       val qrCode = remember(cadastro?.pront) {
-        cadastro?.let { qrCodeUtil.gerarQRCode(it.pront) }
+        cadastro?.let { qrCodeUtil.gerarQRCode(it.pront, vrum.tipo.name) }
       }
 
       AlertDialog(

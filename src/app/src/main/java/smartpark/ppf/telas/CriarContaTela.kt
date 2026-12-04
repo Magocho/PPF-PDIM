@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -13,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import smartpark.ppf.mdl.Cadastro
 
 @Composable
-fun CriarContaTela( funcCadastrar: (Cadastro) -> Unit ) {
+fun CriarContaTela( funcCadastrar: (Cadastro) -> Unit, funcVoltar: () -> Unit) {
   var pront by remember { mutableStateOf("") }
   var email by remember { mutableStateOf("") }
   var senha by remember { mutableStateOf("") }
@@ -79,6 +80,14 @@ fun CriarContaTela( funcCadastrar: (Cadastro) -> Unit ) {
       modifier = Modifier.fillMaxWidth()
     ) {
       Text("Criar Conta")
+    }
+
+    TextButton(
+      onClick = { funcVoltar() }
+    ) {
+      Text(text = "Sair",
+        color = Color(0xFF30104A)
+      )
     }
   }
 }

@@ -4,14 +4,22 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
+import org.json.JSONObject
 
 
 /* Ferramentas para QrCode */
 
 class QrCodeUtil {
 
-  fun gerarQRCode(texto: String): Bitmap? {
+  fun gerarQRCode(pront: String, tipo: String): Bitmap? {
     return try {
+      val dados = JSONObject().apply {
+        put("pront", pront)
+        put("tipo", tipo)
+      }
+
+      val texto = dados.toString()
+
       val bitMatrix = MultiFormatWriter().encode(
         texto, BarcodeFormat.QR_CODE, 512, 512
       )

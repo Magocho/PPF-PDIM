@@ -69,10 +69,8 @@ class MainActivity : ComponentActivity() {
                 } else if(aux == null) {
                     if (criarConta) {
                         CriarContaTela(
-                            funcCadastrar = { cadastro ->
-                                // TODO: Save cadastro using your controller
-                                criarConta = false
-                            }
+                            funcCadastrar = { cadastro -> criarConta = false },
+                            funcVoltar = { criarConta = false }
                         )
                     } else {
                         LoginTela(

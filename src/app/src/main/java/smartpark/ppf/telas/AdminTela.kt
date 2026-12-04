@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import org.json.JSONObject
 
 import smartpark.ppf.mdl.Vaga
 import smartpark.ppf.mdl.Veiculo
@@ -52,12 +53,14 @@ fun AdminTela(funcSair: () -> Unit) {
 
   // Variáveis para casos exepcionais
   var liberarPopUp by remember { mutableStateOf(false) }
+  var qrPopUp by remember { mutableStateOf(false) }
   var opEntrada by remember { mutableStateOf(true) }
   var tipoSelecionado by remember { mutableStateOf<TipoVeiculo?>(null) }
 
   val context = LocalContext.current
   var prontQr by remember { mutableStateOf<String?>(null) }
-
+  var tipoQr by remember { mutableStateOf<TipoVeiculo?>(null) }
+  var mensagem by remember { mutableStateOf<String?>(null) }
 
   Box(
     modifier = Modifier.fillMaxSize()
@@ -241,7 +244,23 @@ fun AdminTela(funcSair: () -> Unit) {
         val scanner = GmsBarcodeScanning.getClient(context, options)
 
         scanner.startScan().addOnSuccessListener { barcode ->
-          prontQr = barcode.rawValue
+          try {
+            val dados = JSONObject(
+              barcode.rawValue ?: throw Exception("QR Code vazio")
+            )
+
+            val pront = dados.getString("pront")
+            val tipo = TipoVeiculo.valueOf(
+              dados.getString("tipo")
+            )
+
+            prontQr = pront
+            tipoQr = tipo
+            qrPopUp = true
+
+          } catch (e: Exception) {
+            mensagem = "QR Code inválido ou incompatível com SmartPark."
+          }
         }.addOnFailureListener { exception ->
           prontQr = null
         }
@@ -255,6 +274,61 @@ fun AdminTela(funcSair: () -> Unit) {
       Icon(
         imageVector = Icons.Default.CameraAlt,
         contentDescription = "Câmera qr code"
+      )
+    }
+
+    if(qrPopUp) {
+      AlertDialog(
+        onDismissRequest = { qrPopUp = false },
+        title = { Text("QR Code Identificado") },
+        text = {
+          Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            HorizontalDivider()
+            Text("Pront: ${prontQr ?: "-"}")
+            Text("Tipo de veículo: ${tipoQr?.name ?: "-"}")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text("Entrada")
+              RadioButton( selected = opEntrada, onClick = { opEntrada = true } )
+              Text("Saída")
+              RadioButton( selected = !opEntrada, onClick = { opEntrada = false } )
+            }
+          }
+        },
+        confirmButton = {
+          TextButton(
+            enabled = tipoQr != null,
+            onClick = { tipoQr?.let { tipo ->
+              if(opEntrada) {
+                val index = vagas.indexOfFirst {
+                  !it.ocupada && it.tipoVaga == tipo
+                }
+
+                if(index != -1) {
+                  vagas[index] = vagas[index].copy(ocupada = true)
+                }
+              } else {
+                val index = vagas.indexOfFirst {
+                  it.ocupada && it.tipoVaga == tipo
+                }
+
+                if(index != -1) {
+                  vagas[index] = vagas[index].copy(ocupada = false)
+                }
+              }
+              liberarPopUp = false
+              tipoQr = null
+              }
+            }) { Text("OK") }
+        },
+        dismissButton = {
+          TextButton(
+            onClick = { qrPopUp = false }
+          ) { Text("Cancelar") }
+        },
+        shape = RoundedCornerShape(16.dp)
       )
     }
   }
